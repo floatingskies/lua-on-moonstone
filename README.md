@@ -27,6 +27,8 @@ lua-on-moonstone/
 └── tests/run.lua              test suite
 ```
 
+Current version: **1.0.0** (see [`CHANGELOG.md`](CHANGELOG.md)).
+
 ## Install
 
 Moonstone needs Lua 5.4 or newer (5.3 also works). It has no Lua package
@@ -67,7 +69,7 @@ If `moonstone` is in your `PATH`, drop the `lua .../bin/` prefix.
 | `moonstone init <name> [--force]` | Creates the full project: layout, pages, a `posts` collection, assets and the two CI files. |
 | `moonstone generate page <name>` (alias `moonstone g page`) | Creates `app/controllers/<name>.toml`, `app/views/pages/<name>.html` and a `[[routes]]` entry. |
 | `moonstone generate collection <name>` (alias `moonstone g collection`) | Creates the model, `content/<name>/` with a sample entry, index + show views, two controllers and two routes. |
-| `moonstone serve [--port 4000] [--base-url /subpath]` | Builds the site and serves `dist/`. Uses `python3 -m http.server`; any static server works. |
+| `moonstone serve [--port 4000] [--base-url /subpath]` | Builds the site and serves `dist/` with `python3`, with strict security headers. Answers only `GET` and `HEAD`. |
 | `moonstone build [--base-url /subpath]` | Writes `dist/`: pretty URLs, `404.html`, `.nojekyll`, `public/`, plus a sitemap, `robots.txt` and `feed.xml` when configured. |
 
 `build` replaces `dist/` on every run, so a file it no longer produces does not
@@ -97,9 +99,9 @@ stay behind.
   code, links, images, bold, italic and inline code.
 - The TOML reader covers the TOML a site uses: strings, numbers, booleans,
   arrays, `[tables]` and `[[array tables]]`. Multiline strings are not read.
-- `serve` builds `dist/` and serves it with `python3 -m http.server` (or tells
-  you the command to run). It does not render on every request or reload the
-  browser.
+- `serve` builds `dist/` and serves it with a small `python3` helper that
+  sends strict security headers (or tells you the command to run). It does not
+  render on every request or reload the browser.
 - `build` replaces `dist/` instead of writing only changed files.
 
 ## Tests

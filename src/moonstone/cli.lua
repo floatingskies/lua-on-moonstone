@@ -5,7 +5,7 @@ local scaffold = require("moonstone.scaffold")
 local server = require("moonstone.server")
 
 local M = {}
-local VERSION = "0.1.0"
+local VERSION = "1.0.0"
 
 local HELP = [[moonstone — websites built with convention over configuration
 

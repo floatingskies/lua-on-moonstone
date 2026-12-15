@@ -734,7 +734,7 @@ function M:render_404(base_url)
     '<meta name="viewport" content="width=device-width, initial-scale=1">' ..
     "<title>Page not found · " .. self.config.title .. "</title>" ..
     '<link rel="stylesheet" href="' .. urls.join_url(base, "/assets/style.css") .. '"></head>' ..
-    '<body><main style="max-width:40rem;margin:4rem auto;font-family:system-ui,sans-serif;padding:0 1rem">' ..
+    '<body><main>' ..
     "<h1>Page not found</h1><p>The page you asked for does not exist.</p>" ..
     '<p><a href="' .. urls.join_url(base, "/") .. '">Go home</a></p></main></body></html>'
 end
@@ -749,6 +749,15 @@ function M:build(base_url)
   local files, written = {}, {}
 
   local function emit(relative, data)
+    -- Never write outside dist/, even if a route or asset name tries to.
+    if relative == "" or relative:sub(1, 1) == "/" then
+      error("refusing to write outside dist/: `" .. tostring(relative) .. "`", 0)
+    end
+    for segment in relative:gmatch("[^/]+") do
+      if segment == "." or segment == ".." then
+        error("refusing to write outside dist/: `" .. tostring(relative) .. "`", 0)
+      end
+    end
     local target = dist .. "/" .. relative
     fs.write(target, data)
     written[relative] = true

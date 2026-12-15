@@ -1,14 +1,66 @@
 -- `moonstone serve`. Lua has no HTTP server in its standard library, so the
--- preview builds the site and hands `dist/` to Python's static server. The
--- build command is the one that matters: preview and deploy share it.
+-- preview builds the site and hands `dist/` to a small Python helper that
+-- sends strict security headers and answers only GET and HEAD requests.
 
 local urls = require("moonstone.urls")
+local fs = require("moonstone.fs")
 
 local M = {}
 
 local function quote(path)
   return "'" .. path:gsub("'", "'\\''") .. "'"
 end
+
+local PYTHON_PREVIEW = [[
+import sys
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+root = sys.argv[1]
+port = int(sys.argv[2])
+HEADERS = [
+    ("X-Content-Type-Options", "nosniff"),
+    ("Referrer-Policy", "no-referrer"),
+    ("X-Frame-Options", "SAMEORIGIN"),
+    ("Cache-Control", "no-store"),
+    ("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"),
+    ("Cross-Origin-Opener-Policy", "same-origin"),
+    ("Cross-Origin-Resource-Policy", "same-origin"),
+]
+
+class Handler(SimpleHTTPRequestHandler):
+    timeout = 10
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=root, **kwargs)
+
+    def end_headers(self):
+        for name, value in HEADERS:
+            self.send_header(name, value)
+        super().end_headers()
+
+    def deny(self):
+        body = b"method not allowed\n"
+        self.send_response(405)
+        self.send_header("Allow", "GET, HEAD")
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+        print(self.command + " " + self.path + " -> 405", flush=True)
+
+    def __getattr__(self, name):
+        if name.startswith("do_"):
+            return self.deny
+        raise AttributeError(name)
+
+    def log_message(self, *args):
+        pass
+
+    def log_request(self, code="-", size="-"):
+        print(self.command + " " + self.path + " -> " + str(code), flush=True)
+
+ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+]]
 
 function M.available()
   local handle = io.popen("command -v python3 2>/dev/null")
@@ -31,10 +83,12 @@ function M.serve(site, port, base_url)
     print("  python3 -m http.server " .. port .. " --bind 127.0.0.1 --directory " .. site.root .. "/dist")
     return
   end
+  local script = os.tmpname()
+  fs.write(script, PYTHON_PREVIEW)
   print("moonstone serve — http://127.0.0.1:" .. port .. "/")
   print("base_url = /  (Ctrl+C to stop)")
-  os.execute("python3 -m http.server " .. port .. " --bind 127.0.0.1 --directory " ..
-    quote(site.root .. "/dist"))
+  os.execute("python3 " .. quote(script) .. " " .. quote(site.root .. "/dist") .. " " .. tostring(port))
+  os.remove(script)
 end
 
 return M

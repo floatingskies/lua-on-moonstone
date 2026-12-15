@@ -144,6 +144,14 @@ check("generated collection builds", fs.exists(root .. "/dist/notes/first-notes/
 check("tag slug accent", site.tag_slug("Café & Pão") == "cafe-pao", site.tag_slug("Café & Pão"))
 check("tag slug empty", site.tag_slug("!!!") == "tag")
 
+-- security ------------------------------------------------------------
+local ok_bad_path = pcall(function() return site.output_path("/../etc") end)
+check("output_path rejects traversal", not ok_bad_path)
+local server_source = read(here .. "/../src/moonstone/server.lua")
+check("preview sends CSP", server_source:find("Content-Security-Policy", 1, true) ~= nil)
+check("preview rejects other methods", server_source:find("send_response(405)", 1, true) ~= nil)
+check("preview catches every method", server_source:find("startswith(\"do_\")", 1, true) ~= nil)
+
 fs.remove_tree(temp)
 fs.remove_tree(views)
 
