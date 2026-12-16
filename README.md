@@ -1,5 +1,7 @@
 # Lua on Moonstone
 
+Documentation: https://floatingskies.github.io/lua-on-moonstone/ (built with Lua on Moonstone itself).
+
 A small framework and static site generator written in Lua. You write
 Markdown and small HTML templates, and it turns them into a fast static site
 made of plain HTML, CSS and JavaScript.

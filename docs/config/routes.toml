@@ -1,0 +1,23 @@
+# Documentation site for Lua on Moonstone.
+# Built with Lua on Moonstone itself and published by .github/workflows/pages.yml.
+base_url = "/"
+title = "Lua on Moonstone Docs"
+description = "Documentation for Lua on Moonstone, a small static site generator built on convention over configuration."
+lang = "en"
+url = "https://floatingskies.github.io/lua-on-moonstone"
+
+[[routes]]
+path = "/"
+controller = "home"
+title = "Home"
+nav = true
+
+[[routes]]
+path = "/guide"
+controller = "guide_index"
+title = "Guide"
+nav = true
+
+[[routes]]
+path = "/guide/:slug"
+controller = "guide_show"
