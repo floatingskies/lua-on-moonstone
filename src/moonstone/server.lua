@@ -22,10 +22,25 @@ HEADERS = [
     ("Referrer-Policy", "no-referrer"),
     ("X-Frame-Options", "SAMEORIGIN"),
     ("Cache-Control", "no-store"),
-    ("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"),
+    ("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; media-src 'self'; worker-src 'none'"),
     ("Cross-Origin-Opener-Policy", "same-origin"),
     ("Cross-Origin-Resource-Policy", "same-origin"),
+    ("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"),
+    ("X-Permitted-Cross-Domain-Policies", "none"),
 ]
+
+ALLOWED_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+def host_allowed(value):
+    host = (value or "").strip().lower()
+    if not host:
+        return False
+    if host.startswith("["):
+        end = host.find("]")
+        name = host[1:end] if end != -1 else host
+    else:
+        name = host.rsplit(":", 1)[0] if ":" in host else host
+    return name in ALLOWED_HOSTS
 
 class Handler(SimpleHTTPRequestHandler):
     timeout = 10
@@ -38,7 +53,34 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header(name, value)
         super().end_headers()
 
+    def host_ok(self):
+        return host_allowed(self.headers.get("Host"))
+
+    def bad_host(self):
+        body = b"bad request\n"
+        self.send_response(400)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+        print(self.command + " " + self.path + " -> 400 bad host", flush=True)
+
+    def do_GET(self):
+        if not self.host_ok():
+            self.bad_host()
+            return
+        super().do_GET()
+
+    def do_HEAD(self):
+        if not self.host_ok():
+            self.bad_host()
+            return
+        super().do_HEAD()
+
     def deny(self):
+        if not self.host_ok():
+            self.bad_host()
+            return
         body = b"method not allowed\n"
         self.send_response(405)
         self.send_header("Allow", "GET, HEAD")
